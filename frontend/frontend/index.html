@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crisis Companion</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container { width: 100%; max-width: 600px; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        h1 { color: #333; margin-bottom: 10px; font-size: 24px; }
+        h2 { color: #333; margin-top: 20px; margin-bottom: 15px; font-size: 18px; }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        input, select, textarea {
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        button {
+            padding: 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover { background: #5568d3; }
+        button.secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        button.secondary:hover { background: #d0d0d0; }
+        button.danger {
+            background: #e74c3c;
+        }
+        button.danger:hover { background: #c0392b; }
+        .error {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        .success {
+            color: #27ae60;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        .hidden { display: none; }
+        .tab-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab-buttons button {
+            flex: 1;
+            background: #e0e0e0;
+            color: #333;
+        }
+        .tab-buttons button.active { background: #667eea; color: white; }
+        .message {
+            border-left: 4px solid #667eea;
+            padding: 10px;
+            margin: 10px 0;
+            background: #f9f9f9;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .user-message { border-left-color: #667eea; }
+        .assistant-message { border-left-color: #27ae60; }
+        .chat-input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        #messageInput {
+            flex: 1;
+            min-height: 60px;
+            padding: 10px;
+            resize: none;
+        }
+        .send-button {
+            width: 60px;
+            height: 60px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .suggestions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .suggestions button {
+            background: #f0f0f0;
+            color: #333;
+            text-align: left;
+            padding: 10px;
+        }
+        .suggestions button:hover { background: #e0e0e0; }
+        .privacy-notice {
+            background: #fef3cd;
+            border: 1px solid #ffc107;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 15px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .privacy-notice strong { display: block; margin-bottom: 5px; }
+        .memory-form { background: #f9f9f9; padding: 15px; border-radius: 6px; }
+        .form-row { display: flex; gap: 10px; }
+        .form-row input, .form-row select { flex: 1; }
+        .button-group { display: flex; gap: 10px; margin-top: 15px; }
+        .button-group button { flex: 1; }
+        label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Auth View -->
+        <div id="authView">
+            <div class="card">
+                <h1>Welcome to Crisis Companion</h1>
+                <p style="color: #666; margin-bottom: 20px;">
+                    A written companion for everyday emotional support, with a clearly marked crisis option.
+                </p>
+                
+                <div class="tab-buttons">
+                    <button class="active" onclick="switchAuthTab('login')">Log In</button>
+                    <button onclick="switchAuthTab('register')">Create Account</button>
+                </div>
+                
+                <!-- Login Form -->
+                <form id="loginForm" class="hidden" onsubmit="handleLogin(event)">
+                    <input type="email" placeholder="Email" required>
+                    <input type="password" placeholder="Password" required>
+                    <button type="submit">Log In</button>
+                    <div id="loginError" class="error hidden"></div>
+                </form>
+                
+                <!-- Register Form -->
+                <form id="registerForm" onsubmit="handleRegister(event)">
+                    <input type="email" placeholder="Email" required>
+                    <input type="password" placeholder="Password (min 8 characters)" minlength="8" required>
+                    <button type="submit">Create Account</button>
+                    <div id="registerError" class="error hidden"></div>
+                    
+                    <div class="privacy-notice">
+                        <strong>What we store when you create an account:</strong>
+                        • Your email (used for login only)<br>
+                        • Optional preferences: name, pronouns, preferred tone, what helps you<br>
+                        • Session history (stored only in your browser for this session)<br>
+                        <strong>How long we keep it:</strong> Indefinitely until you delete it<br>
+                        <strong>Your controls:</strong> View, edit, or delete your memory anytime<br>
+                        <strong>Important:</strong> This is NOT live monitoring. Crisis responses always route to 988 or emergency services.
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- App View (after login) -->
+        <div id="appView" class="hidden">
+            <!-- Tab Navigation -->
+            <div class="tab-buttons">
+                <button class="active" onclick="switchAppTab('chat')">Chat</button>
+                <button onclick="switchAppTab('settings')">Settings</button>
+            </div>
+            
+            <!-- Chat Tab -->
+            <div id="chatTab" class="card">
+                <h1>Crisis Companion</h1>
+                <div class="privacy-notice" style="margin-bottom: 15px; font-size: 11px;">
+                    <strong>Safety First:</strong> If you mention a crisis trigger, this app will show you crisis resources (988 in the U.S.). It will not live-monitor you.
+                </div>
+                
+                <div id="messages" style="height: 300px; overflow-y: auto; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 6px; padding: 10px; background: #fafafa;"></div>
+                
+                <div class="chat-input-group">
+                    <textarea id="messageInput" placeholder="Write what's on your mind..." required></textarea>
+                    <button class="send-button" onclick="sendMessage()" title="Send (Ctrl+Enter)">→</button>
+                </div>
+                
+                <div id="suggestions" class="suggestions"></div>
+            </div>
+            
+            <!-- Settings Tab -->
+            <div id="settingsTab" class="card hidden">
+                <h2>Your Preferences</h2>
+                <div class="memory-form">
+                    <form id="memoryForm" onsubmit="handleMemoryUpdate(event)">
+                        <div>
+                            <label>Display Name (optional)</label>
+                            <input type="text" id="displayName" placeholder="How should I call you?">
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <label>Preferred Tone</label>
+                            <select id="tone">
+                                <option value="gentle">Gentle & supportive</option>
+                                <option value="direct">Direct & straightforward</option>
+                                <option value="short">Brief & to the point</option>
+                            </select>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <label>Pronouns (optional)</label>
+                            <input type="text" id="pronouns" placeholder="e.g., they/them, he/him">
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <label>What Helps You? (optional)</label>
+                            <textarea id="whatHelps" placeholder="e.g., grounding exercises, journaling, structure" rows="3"></textarea>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <label>Topics to Avoid (optional)</label>
+                            <textarea id="avoidTopics" placeholder="e.g., family arguments, health anxiety" rows="3"></textarea>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 0;">
+                                <input type="checkbox" id="personalizationEnabled" checked>
+                                Use my preferences (personalization ON)
+                            </label>
+                        </div>
+                        <div class="button-group">
+                            <button type="submit">Save Preferences</button>
+                            <button type="button" class="secondary" onclick="loadMemory()">Reset</button>
+                        </div>
+                    </form>
+                    <div id="memoryStatus" class="success hidden" style="margin-top: 15px;"></div>
+                </div>
+                
+                <h2 style="margin-top: 30px;">Account Actions</h2>
+                <div class="button-group">
+                    <button class="secondary" onclick="exportData()">Export My Data</button>
+                    <button class="danger" onclick="resetMemory()">Delete My Memory</button>
+                    <button class="secondary" onclick="handleLogout()">Log Out</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ============ State Management ============
+        let currentToken = localStorage.getItem('crisis_companion_token');
+        let currentUserId = localStorage.getItem('crisis_companion_user_id');
+        let history = [];  // Session-only history (not persisted)
+        
+        const API_BASE = 'http://127.0.0.1:8000';
+        
+        // ============ Auth Functions ============
+        function switchAuthTab(tab) {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.querySelectorAll('#authView .tab-buttons button').forEach(b => b.classList.remove('active'));
+            
+            if (tab === 'login') {
+                document.getElementById('loginForm').classList.remove('hidden');
+                document.querySelectorAll('#authView .tab-buttons button')[0].classList.add('active');
+            } else {
+                document.getElementById('registerForm').classList.remove('hidden');
+                document.querySelectorAll('#authView .tab-buttons button')[1].classList.add('active');
+            }
+        }
+        
+        async function handleRegister(event) {
+            event.preventDefault();
+            const form = event.target;
+            const email = form.querySelector('input[type="email"]').value;
+            const password = form.querySelector('input[type="password"]').value;
+            const errorDiv = document.getElementById('registerError');
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Registration failed');
+                }
+                
+                // Auto-login after registration
+                const loginResp = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const loginData = await loginResp.json();
+                localStorage.setItem('crisis_companion_token', loginData.access_token);
+                currentToken = loginData.access_token;
+                showAppView();
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.classList.remove('hidden');
+            }
+        }
+        
+        async function handleLogin(event) {
+            event.preventDefault();
+            const form = event.target;
+            const email = form.querySelector('input[type="email"]').value;
+            const password = form.querySelector('input[type="password"]').value;
+            const errorDiv = document.getElementById('loginError');
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Invalid email or password');
+                }
+                
+                const data = await response.json();
+                localStorage.setItem('crisis_companion_token', data.access_token);
+                currentToken = data.access_token;
+                showAppView();
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.classList.remove('hidden');
+            }
+        }
+        
+        // ============ App View Functions ============
+        function showAppView() {
+            document.getElementById('authView').classList.add('hidden');
+            document.getElementById('appView').classList.remove('hidden');
+            loadMemory();
+            document.getElementById('messageInput').focus();
+        }
+        
+        function switchAppTab(tab) {
+            document.getElementById('chatTab').classList.add('hidden');
+            document.getElementById('settingsTab').classList.add('hidden');
+            document.querySelectorAll('#appView > .tab-buttons button').forEach(b => b.classList.remove('active'));
+            
+            if (tab === 'chat') {
+                document.getElementById('chatTab').classList.remove('hidden');
+                document.querySelectorAll('#appView > .tab-buttons button')[0].classList.add('active');
+            } else {
+                document.getElementById('settingsTab').classList.remove('hidden');
+                document.querySelectorAll('#appView > .tab-buttons button')[1].classList.add('active');
+            }
+        }
+        
+        function addMessage(role, text) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}-message`;
+            messageDiv.textContent = text;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function renderSuggestions(suggestions) {
+            const suggestionsDiv = document.getElementById('suggestions');
+            suggestionsDiv.innerHTML = '';
+            
+            const suggestionMap = {
+                'Just listen': 'I just want to vent.',
+                'Help me sort it': 'Help me sort this out.',
+                'Help me take one step': 'Can you help me take one small step?'
+            };
+            
+            suggestions.forEach(sugg => {
+                const button = document.createElement('button');
+                button.textContent = sugg;
+                button.onclick = () => {
+                    const intentMessage = suggestionMap[sugg] || sugg;
+                    document.getElementById('messageInput').value = intentMessage;
+                    sendMessage();
+                };
+                suggestionsDiv.appendChild(button);
+            });
+        }
+        
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            addMessage('user', text);
+            input.value = '';
+            
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify({ message: text, history: history })
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        handleLogout();
+                        return;
+                    }
+                    throw new Error('Failed to get response');
+                }
+                
+                const data = await response.json();
+                addMessage('assistant', data.reply);
+                
+                if (data.history) history = data.history;
+                if (data.suggestions) renderSuggestions(data.suggestions);
+            } catch (err) {
+                addMessage('assistant', 'Sorry, something went wrong. Please try again.');
+            }
+        }
+        
+        // ============ Memory/Settings Functions ============
+        async function loadMemory() {
+            try {
+                const response = await fetch(`${API_BASE}/me/memory`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (!response.ok) return;
+                
+                const data = await response.json();
+                document.getElementById('displayName').value = data.display_name || '';
+                document.getElementById('tone').value = data.tone || 'gentle';
+                document.getElementById('pronouns').value = data.pronouns || '';
+                document.getElementById('whatHelps').value = data.what_helps || '';
+                document.getElementById('avoidTopics').value = data.avoid_topics || '';
+                document.getElementById('personalizationEnabled').checked = data.personalization_enabled !== false;
+            } catch (err) {
+                console.error('Failed to load memory:', err);
+            }
+        }
+        
+        async function handleMemoryUpdate(event) {
+            event.preventDefault();
+            
+            const payload = {
+                display_name: document.getElementById('displayName').value || null,
+                tone: document.getElementById('tone').value,
+                pronouns: document.getElementById('pronouns').value || null,
+                what_helps: document.getElementById('whatHelps').value || null,
+                avoid_topics: document.getElementById('avoidTopics').value || null,
+                personalization_enabled: document.getElementById('personalizationEnabled').checked
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/me/memory`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${currentToken}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) throw new Error('Update failed');
+                
+                const statusDiv = document.getElementById('memoryStatus');
+                statusDiv.textContent = 'Preferences saved successfully!';
+                statusDiv.classList.remove('hidden');
+                setTimeout(() => statusDiv.classList.add('hidden'), 3000);
+            } catch (err) {
+                alert('Failed to update preferences: ' + err.message);
+            }
+        }
+        
+        async function resetMemory() {
+            if (!confirm('Delete all your preferences? This will reset to defaults.')) return;
+            
+            try {
+                const response = await fetch(`${API_BASE}/me/memory`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (!response.ok) throw new Error('Delete failed');
+                
+                loadMemory();
+                alert('Memory reset to defaults');
+            } catch (err) {
+                alert('Failed to reset memory: ' + err.message);
+            }
+        }
+        
+        async function exportData() {
+            try {
+                const response = await fetch(`${API_BASE}/me/memory`, {
+                    headers: { 'Authorization': `Bearer ${currentToken}` }
+                });
+                
+                if (!response.ok) throw new Error('Export failed');
+                
+                const data = await response.json();
+                const json = JSON.stringify({ memory: data, exportDate: new Date().toISOString() }, null, 2);
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `crisis-companion-export-${new Date().toISOString().split('T')[0]}.json`;
+                a.click();
+            } catch (err) {
+                alert('Failed to export data: ' + err.message);
+            }
+        }
+        
+        function handleLogout() {
+            if (!confirm('Log out?')) return;
+            localStorage.removeItem('crisis_companion_token');
+            currentToken = null;
+            history = [];
+            document.getElementById('messages').innerHTML = '';
+            document.getElementById('suggestions').innerHTML = '';
+            document.getElementById('authView').classList.remove('hidden');
+            document.getElementById('appView').classList.add('hidden');
+            switchAuthTab('login');
+        }
+        
+        // ============ Keyboard Shortcuts ============
+        document.addEventListener('keydown', (e) => {
+            if (currentToken && e.ctrlKey && e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // ============ Init ============
+        if (currentToken) {
+            showAppView();
+        } else {
+            switchAuthTab('register');  // Default to register for new users
+        }
+    </script>
+</body>
+</html>

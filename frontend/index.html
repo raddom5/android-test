@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Written Support</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f7f7f7;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+        .app {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        textarea {
+            width: 100%;
+            min-height: 80px;
+            font-size: 16px;
+        }
+        button {
+            margin-top: 10px;
+            font-size: 16px;
+        }
+        .message {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 8px;
+        }
+        .message.user {
+            background: #e3f2fd;
+            text-align: right;
+            color: #1976d2;
+            font-weight: 500;
+        }
+        .message.assistant {
+            background: #f5f5f5;
+            color: #333;
+            border-left: 4px solid #999;
+        }
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .suggestion-btn {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.2s;
+        }
+        .suggestion-btn:hover {
+            background: #1976D2;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div id="safety-notice" style="background: #fff3cd; border: 1px solid #ffc107; padding: 15px; margin-bottom: 20px; border-radius: 4px; font-size: 0.95em; line-height: 1.5;">
+            <strong>Before you use this app:</strong>
+            <p style="margin: 8px 0;">
+                This app offers written support for hard moments. It's designed to help reduce isolation and, when needed, guide you toward real human support.
+            </p>
+            <p style="margin: 8px 0;">
+                This app is not emergency care, therapy, medical treatment, or live supervision. It does not diagnose conditions or monitor your safety in real time.
+            </p>
+            <p style="margin: 8px 0;">
+                <strong>If you are in immediate danger:</strong> Please contact emergency services or call/text <strong>988</strong> (U.S. Suicide & Crisis Lifeline).
+            </p>
+            <p style="margin: 8px 0;">
+                This app does not watch you, track your safety, or intervene automatically. You are always free to pause or stop using it. You deserve real support. This app is meant to encourage connection to people who can help, not replace them.
+            </p>
+        </div>
+
+        <p style="margin-bottom: 20px; color: #666; font-size: 0.9em;">
+            This app offers written support for hard moments.
+            It is not emergency care or live supervision.
+        </p>
+
+        <div id="messages"></div>
+
+        <textarea id="input" placeholder="What's going on right now?"></textarea>
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <script>
+        // Session-only memory (dies when tab closes)
+        let conversationHistory = [];
+
+        async function sendMessage() {
+            const input = document.getElementById("input");
+            const text = input.value.trim();
+            if (!text) return;
+
+            input.value = "";
+            const messages = document.getElementById("messages");
+
+            // Display user message
+            const userDiv = document.createElement("div");
+            userDiv.className = "message user";
+            userDiv.textContent = text;
+            messages.appendChild(userDiv);
+            
+            // Add to session history
+            conversationHistory.push({ role: "user", content: text });
+
+            try {
+                console.log("Sending request with history length:", conversationHistory.length);
+                const response = await fetch("http://127.0.0.1:8000/chat", {
+                    method: "POST",
+                    mode: "cors",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: text,
+                        history: conversationHistory
+                    })
+                });
+                console.log("Response status:", response.status);
+                
+                if (!response.ok) {
+                    const div = document.createElement("div");
+                    div.style.color = "crimson";
+                    div.textContent = `HTTP ${response.status} ${response.statusText}`;
+                    messages.appendChild(div);
+                    return;
+                }
+
+                const data = await response.json();
+                console.log("Response data:", data);
+
+                const assistantDiv = document.createElement("div");
+                assistantDiv.className = "message assistant";
+                assistantDiv.textContent = data.reply || data.message;
+                messages.appendChild(assistantDiv);
+                
+                // Add assistant response to session history
+                conversationHistory.push({ role: "assistant", content: data.reply || data.message });
+
+                // Render suggestion buttons if available
+                if (data.suggestions && data.suggestions.length > 0) {
+                    const suggestionsDiv = document.createElement("div");
+                    suggestionsDiv.className = "suggestions";
+                    
+                    data.suggestions.forEach(suggestion => {
+                        const btn = document.createElement("button");
+                        btn.className = "suggestion-btn";
+                        btn.textContent = suggestion;
+                        btn.onclick = () => {
+                            // Send the suggestion as a user message
+                            document.getElementById("input").value = suggestion;
+                            sendMessage();
+                        };
+                        suggestionsDiv.appendChild(btn);
+                    });
+                    
+                    messages.appendChild(suggestionsDiv);
+                }
+
+            } catch (err) {
+                const errorDiv = document.createElement("div");
+                errorDiv.className = "message assistant";
+                errorDiv.style.color = "crimson";
+                errorDiv.textContent = "Request failed: " + err;
+                messages.appendChild(errorDiv);
+            }
+        }
+    </script>
+</body>
+</html>

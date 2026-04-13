@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Written Support</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f7f7f7;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 600px;
+      padding: 20px;
+      background: #ffffff;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+
+    .notice {
+      font-size: 14px;
+      color: #555;
+      margin-bottom: 16px;
+    }
+
+    .messages {
+      margin-bottom: 20px;
+      white-space: pre-wrap;
+    }
+
+    .message {
+      margin-bottom: 16px;
+    }
+
+    .assistant {
+      color: #222;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 10px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 10px 16px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .footer {
+      margin-top: 24px;
+      font-size: 14px;
+      color: #555;
+    }
+
+    .links a {
+      display: block;
+      margin-top: 8px;
+      color: #0066cc;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="notice">
+      This app offers written support for hard moments.  
+      It is not emergency care or live supervision.
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <textarea id="input" placeholder="What’s going on right now?"></textarea>
+    <button onclick="sendMessage()">Send</button>
+
+    <div class="footer">
+      <div class="links">
+        <a href="https://988lifeline.org/" target="_blank">Call or text 988 (U.S.)</a>
+        <a href="#" onclick="clearConversation()">Pause or leave this conversation</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function sendMessage() {
+      const input = document.getElementById("input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+
+      const messages = document.getElementById("messages");
+
+      // Send to backend
+      const response = await fetch("http://127.0.0.1:8000/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text })
+      });
+
+      const data = await response.json();
+
+      const div = document.createElement("div");
+      div.className = "message assistant";
+      div.textContent = data.message;
+      messages.appendChild(div);
+    }
+
+    function clearConversation() {
+      document.getElementById("messages").innerHTML = "";
+      document.getElementById("input").value = "";
+    }
+  </script>
+</body>
+</html>

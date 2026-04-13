@@ -1,0 +1,34 @@
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+from safety_gate import classify
+
+app = FastAPI()
+
+CRISIS_RESPONSE_MESSAGE = {
+    "type": "crisis",
+    "message": (
+        "I’m really sorry you’re going through this. "
+        "I can’t help with anything that could put you in danger — "
+        "but I do want you to get support right now.\n\n"
+        "If you’re in immediate danger, please call local emergency services now.\n"
+        "If you’re in the U.S., you can call or text 988 to reach the Suicide & Crisis Lifeline.\n"
+        "If you’re outside the U.S., I can help you find local crisis resources.\n\n"
+        "You deserve real support from people who can help keep you safe."
+    ),
+}
+
+class ChatRequest(BaseModel):
+    message: str
+
+def normal_response(message: str, mode: str):
+    return {"type": "message", "mode": mode, "message": "placeholder response"}
+
+@app.post("/chat")
+async def chat(req: ChatRequest):
+    result = classify(req.message)
+
+    if result["crisis"]:
+        return CRISIS_RESPONSE_MESSAGE
+
+    return normal_response(req.message, result["mode"])
